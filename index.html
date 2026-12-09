@@ -30,4 +30,21 @@ if(mode==='Admin'){
 }
 form.onsubmit=async e=>{e.preventDefault();if(mode==='Register'&&p.value!==c.value){result.textContent='PINs do not match.';return;}if(mode==='Admin'&&!confirm('Close registration and permanently assign recipients?'))return;b.disabled=true;result.textContent='Please wait…';try{let d;const args=mode==='Admin'?{password:pass.value}:{n:n.value,p:p.value};if(mode==='Register'){d=await rpc('join_exchange',{...args,w:w.value});if(token!==generation)return;result.textContent='Registered! Remember your PIN.';form.reset();}else if(mode==='Edit Wishlist'){if(!unlocked){d=await rpc('get_wishlist',args);if(token!==generation)return;n.disabled=true;p.readOnly=true;w=field('w','Your wishlist','textarea');w.value=d.wishlist;form.append(b);b.textContent='Save Updated Wishlist';unlocked=true;result.textContent='Wishlist unlocked.';}else{await rpc('update_wishlist',{...args,w:w.value});if(token!==generation)return;show(mode);result.textContent='Wishlist successfully updated!';}}else if(mode==='Bunot'){d=await rpc('draw_exchange',args);if(token!==generation)return;result.textContent='Your secret recipient is '+d.name+'!\n\nChristmas wishlist:\n'+d.wishlist;p.value='';}else{d=await rpc('open_exchange',args);if(token!==generation)return;result.textContent='Bunutan opened for '+d.count+' participants.';pass.value='';}}catch(err){if(token===generation)result.textContent=err.message;}finally{b.disabled=false;}};}
 for(const mode of ['Register','Edit Wishlist','Bunot','Tracker','Admin']){const b=document.createElement('button');b.textContent=mode;b.onclick=()=>show(mode);document.querySelector('#nav').append(b);}show('Register');
-</script></body></html>
+</script>
+<footer style="
+  text-align: center;
+  padding: 24px 16px;
+  margin-top: 24px;
+  border-top: 1px solid rgba(255,255,255,0.15);
+  font-size: 12px;
+  color: #EAC477;
+">
+  <p>Made with ❤️ by Jalaisa</p>
+  <p style="opacity: 0.8;">
+    © 2026 Christmas Bunutan. Vibe-coded and not for commercial-use.
+  </p>
+  <p style="opacity: 0.7;">
+    May your Christmas be filled with love and joy!
+  </p>
+</footer>
+</body></html>
