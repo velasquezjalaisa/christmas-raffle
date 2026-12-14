@@ -30,7 +30,7 @@ if(mode==='Admin'){
  const reset=document.createElement('button');reset.type='button';reset.textContent='↻ Reset Event';reset.style.width='100%';
  form.append(warning,reset);
  reset.onclick=async()=>{if(!pass.value){result.textContent='Enter your admin password first.';pass.focus();return;}if(window.prompt('This permanently deletes all participant data. Type RESET to confirm.')!=='RESET')return;reset.disabled=true;b.disabled=true;result.textContent='Resetting…';try{await rpc('reset_exchange',{password:pass.value});if(token!==generation)return;result.textContent='Event successfully reset. Registration is open.';pass.value='';}catch(err){if(token===generation)result.textContent=err.message;}finally{reset.disabled=false;b.disabled=false;}};
- const manage=document.createElement('button');manage.type='button';manage.textContent='🔒 Manage Participants / Assignments';manage.style.background='#285840';form.append(manage);
+ const manage=document.createElement('button');manage.type='button';manage.textContent='🔒 Manage Participants ';manage.style.background='#285840';form.append(manage);
  const panel=document.createElement('div');panel.style.marginTop='18px';form.append(panel);
  let request=0;
  pass.addEventListener('input',()=>{request++;panel.replaceChildren();});
