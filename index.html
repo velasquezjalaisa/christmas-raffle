@@ -30,6 +30,40 @@ if(mode==='Admin'){
  const reset=document.createElement('button');reset.type='button';reset.textContent='↻ Reset Event';reset.style.width='100%';
  form.append(warning,reset);
  reset.onclick=async()=>{if(!pass.value){result.textContent='Enter your admin password first.';pass.focus();return;}if(window.prompt('This permanently deletes all participant data. Type RESET to confirm.')!=='RESET')return;reset.disabled=true;b.disabled=true;result.textContent='Resetting…';try{await rpc('reset_exchange',{password:pass.value});if(token!==generation)return;result.textContent='Event successfully reset. Registration is open.';pass.value='';}catch(err){if(token===generation)result.textContent=err.message;}finally{reset.disabled=false;b.disabled=false;}};
+ const manage=document.createElement('button');manage.type='button';manage.textContent='🔒 Manage Participants / Assignments';manage.style.background='#285840';form.append(manage);
+ const panel=document.createElement('div');panel.style.marginTop='18px';form.append(panel);
+ let request=0;
+ pass.addEventListener('input',()=>{request++;panel.replaceChildren();});
+ async function loadAdmin(){
+  const seq=++request, password=pass.value;panel.replaceChildren();
+  if(!password){result.textContent='Enter your admin password first.';return;}
+  manage.disabled=true;result.textContent='Loading private dashboard…';
+  try{
+   const data=await rpc('admin_participants',{password});if(token!==generation||seq!==request)return;
+   result.textContent='';let mode='manage';const rows=data.rows;
+   const stats=document.createElement('p');stats.textContent=`Registered: ${rows.length} | Revealed: ${rows.filter(x=>x.done).length} | Pending: ${rows.filter(x=>!x.done).length} · ${data.opened?'Bunutan open':'Registration open'}`;
+   const search=document.createElement('input');search.type='search';search.placeholder='Search name or recipient';search.setAttribute('aria-label','Search participants');
+   const tabs=document.createElement('div');tabs.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin:12px 0';
+   const list=document.createElement('div');
+   const counts=new Map();for(const x of rows)if(x.recipient)counts.set(x.recipient,(counts.get(x.recipient)||0)+1);
+   const audit=document.createElement('p');audit.textContent=rows.some(x=>x.self||x.done&&!x.recipient)||[...counts.values()].some(v=>v>1)?'⚠ Assignment inconsistency detected.':'No duplicate recipients or self-bunot detected.';
+   function render(){list.replaceChildren();const q=search.value.toLowerCase();for(const x of rows.filter(x=>x.name.toLowerCase().includes(q)||(mode==='assign'&&(x.recipient||'').toLowerCase().includes(q)))){
+    const line=document.createElement('div');line.style.cssText='padding:12px 0;border-bottom:1px solid #547666';
+    const name=document.createElement('strong');name.textContent=x.name+(mode==='assign'?' → '+(x.recipient||'Not assigned'):'');line.append(name);
+    const status=document.createElement('p');status.style.cssText='font-size:13px;margin:5px 0;color:#e9c980';status.textContent=x.done?'✓ Bunot revealed':x.recipient?'Assigned · not recorded as revealed':'Not assigned';line.append(status);
+    if(mode==='manage'){const note=document.createElement('p');note.style.fontSize='13px';note.textContent=x.safe?'Safe to delete':'Protected: '+(x.done?'revealed bunot':x.recipient?'outgoing assignment':'incoming assignment');line.append(note);const del=document.createElement('button');del.type='button';del.textContent='Delete entry';del.disabled=!x.safe;line.append(del);del.onclick=async()=>{if(!confirm('Permanently delete '+x.name+'?'))return;del.disabled=true;try{await rpc('admin_delete_participant',{password:pass.value,participant_id:x.id});if(token===generation&&seq===request)await loadAdmin();}catch(e){if(token===generation&&seq===request){result.textContent=e.message;del.disabled=false;}}};}
+    list.append(line);
+   }if(!list.children.length)list.textContent='No matching participants.';audit.hidden=mode!=='assign';}
+   for(const [key,label] of [['manage','Manage Participants'],['assign','Bunot Assignments']]){const t=document.createElement('button');t.type='button';t.textContent=label;t.setAttribute('aria-pressed',String(key===mode));t.onclick=()=>{mode=key;for(const c of tabs.children)c.setAttribute('aria-pressed',String(c===t));render();};tabs.append(t);}
+   search.oninput=render;panel.append(stats,tabs,search,audit,list);render();
+  }catch(e){if(token===generation&&seq===request)result.textContent=e.message;}finally{manage.disabled=false;}
+ }
+ manage.onclick=loadAdmin;
+ // Clear confidential data whenever event state changes.
+ b.addEventListener('click',()=>{request++;panel.replaceChildren();});
+ reopen.addEventListener('click',()=>{request++;panel.replaceChildren();});
+ reset.addEventListener('click',()=>{request++;panel.replaceChildren();});
+
 }
 form.onsubmit=async e=>{e.preventDefault();if(mode==='Register'&&p.value!==c.value){result.textContent='PINs do not match.';return;}if(mode==='Admin'&&!confirm('Close registration and assign remaining recipients? Existing assignments stay unchanged.'))return;b.disabled=true;result.textContent='Please wait…';try{let d;const args=mode==='Admin'?{password:pass.value}:{n:n.value,p:p.value};if(mode==='Register'){d=await rpc('join_exchange',{...args,w:w.value});if(token!==generation)return;result.textContent='Registered! Remember your PIN.';form.reset();}else if(mode==='Edit Wishlist'){if(!unlocked){d=await rpc('get_wishlist',args);if(token!==generation)return;n.disabled=true;p.readOnly=true;w=field('w','Your wishlist','textarea');w.value=d.wishlist;form.append(b);b.textContent='Save Updated Wishlist';unlocked=true;result.textContent='Wishlist unlocked.';}else{await rpc('update_wishlist',{...args,w:w.value});if(token!==generation)return;show(mode);result.textContent='Wishlist successfully updated!';}}else if(mode==='Bunot'){d=await rpc('draw_exchange',args);if(token!==generation)return;result.textContent='Your secret recipient is '+d.name+'!\n\nChristmas wishlist:\n'+d.wishlist;p.value='';}else{d=await rpc('open_exchange',args);if(token!==generation)return;result.textContent='Bunutan opened for '+d.count+' participants.';pass.value='';}}catch(err){if(token===generation)result.textContent=err.message;}finally{b.disabled=false;}};}
 for(const mode of ['Register','Edit Wishlist','Bunot','Tracker','Admin']){const b=document.createElement('button');b.textContent=mode;b.onclick=()=>show(mode);document.querySelector('#nav').append(b);}show('Register');
